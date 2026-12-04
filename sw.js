@@ -1,24 +1,22 @@
-// يحفظ البرنامج في الجوال عشان يشتغل بدون إنترنت
-const CACHE = "english-sahl-v5";
+// يحفظ واجهة التطبيق في الجهاز، وحزم الصفوف تُحفظ عند تحميلها من داخل التطبيق
+const CACHE = "english-sahl-shell-v6";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    for (const f of FILES) {
-      try { const r = await fetch(new Request(f, { cache: "reload" })); if (r.ok) await c.put(f, r); } catch {}
-    }
+    for (const f of FILES) { try { const r = await fetch(new Request(f, { cache: "reload" })); if (r.ok) await c.put(f, r); } catch {} }
     await self.skipWaiting();
   })());
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // نحذف نسخ الواجهة القديمة فقط، وحزم الصفوف تبقى
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && !k.startsWith("pack-")).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (e.request.mode === "navigate") {
-    // الصفحة: من المحفوظ أول (سريع وبدون نت)، ونحدّثها بالخلفية لما يكون فيه نت
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       const hit = (await c.match("./index.html")) || (await c.match("./"));
@@ -27,5 +25,6 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+  if (url.pathname.endsWith("/manifest.json")) return; // يجلبها التطبيق بنفسه
+  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
 });
