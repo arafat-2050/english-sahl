@@ -350,7 +350,7 @@ async function downloadPack(g, onProg) {
   let got = 0;
   for (const f of man.files) {
     const url = f.name === "data.js" ? `grades/${g}/data.js?v=${man.version}` : `grades/${g}/${f.name}`;
-    const r = await fetch(url, { cache: "reload" });
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "dl=" + Date.now(), { cache: "reload" });
     if (!r.ok) throw new Error("download");
     const reader = r.body.getReader(); const chunks = [];
     for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProg(Math.min(1, got / total)); }
@@ -386,10 +386,14 @@ function gradePicker(msg) {
     if (b.dataset.busy) return; b.dataset.busy = 1;
     const bar = b.querySelector(".pbar i"), lab = b.querySelector(".n");
     try {
-      if (g === store.grade && UNITS) { paintGradeName(); home(); checkUpdate(); return; }
-      if (online() && !(await packCached(g))) {
-        lab.textContent = "جارٍ التحميل… 0٪";
-        await downloadPack(g, (p) => { bar.style.width = (p * 100) + "%"; lab.textContent = `جارٍ التحميل… ${Math.round(p * 100)}٪`; });
+      let latest = null;
+      if (online()) { try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000); latest = (await (await fetch(`grades/${g}/manifest.json`, { cache: "no-store", signal: ctl.signal })).json()).version; } catch {} }
+      const cached = await packCached(g);
+      const stale = !!latest && cached && (!store.packs || store.packs[g] !== latest);
+      if (g === store.grade && UNITS && !stale) { paintGradeName(); home(); return; }
+      if (online() && (!cached || stale)) {
+        lab.textContent = stale ? "جارٍ تحديث الأصوات… 0٪" : "جارٍ التحميل… 0٪";
+        await downloadPack(g, (p) => { bar.style.width = (p * 100) + "%"; lab.textContent = `${stale ? "جارٍ التحديث" : "جارٍ التحميل"}… ${Math.round(p * 100)}٪`; });
       }
       useGradeStore(g); await openPack(g); paintGradeName(); home(); checkUpdate();
     } catch (e) {

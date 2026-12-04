@@ -1,5 +1,5 @@
 // يحفظ واجهة التطبيق في الجهاز، وحزم الصفوف تُحفظ عند تحميلها من داخل التطبيق
-const CACHE = "english-sahl-shell-v13";
+const CACHE = "english-sahl-shell-v14";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
@@ -26,5 +26,6 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.pathname.endsWith("/manifest.json")) return; // يجلبها التطبيق بنفسه
+  if (url.searchParams.has("dl")) return; // تحميل حزمة جديدة: من الشبكة دائماً
   e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
 });
