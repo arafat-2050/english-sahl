@@ -213,6 +213,12 @@ bdi.en{unicode-bidi:isolate;direction:ltr}
 .gradecard[disabled]{opacity:.6;cursor:default}
 .updbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff4dc;color:#7a5300;padding:8px max(4vw,14px);font-size:14px}
 .updbar[hidden]{display:none}
+.exbar{display:flex;justify-content:space-between;background:var(--soft);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700}
+.exh{font-size:16px;text-align:left;direction:ltr}.exh small{font-weight:400;opacity:.7}
+.expass{text-align:left;line-height:1.8;font-size:16px}
+.tfo{grid-template-columns:1fr 1fr}
+.exq{direction:ltr;text-align:left}.exq .opt{text-align:left}.exq .why{margin-top:6px;font-size:14.5px;direction:rtl;text-align:right}
+.exhome{border-color:#23409a}
 </style>
 </head>
 <body>
@@ -286,12 +292,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;
 
 
 /* ================= الصفوف والحزم ================= */
-let STARTER, UNITS, TALKS, SPEAK, PEOPLE, AR_NAME, CHAR;
+let STARTER, UNITS, TALKS, SPEAK, PEOPLE, AR_NAME, CHAR, EXAMS;
 const PACK_AUDIO = {};
 const GRADES = [
   { id: "g7",  name: "الصف السابع",   book: "English Course for Yemen – Pupil's Book 1", ready: true, note: "" },
   { id: "g8",  name: "الصف الثامن",   book: "English Course for Yemen – Pupil's Book 2", ready: false, note: "" },
-  { id: "g9",  name: "الصف التاسع",   book: "English Course for Yemen – Pupil's Book 3", ready: false, note: "مع نماذج الاختبارات الوزارية" },
+  { id: "g9",  name: "الصف التاسع",   book: "English Course for Yemen – Pupil's Book 3", ready: true, note: "مع نماذج الاختبارات الوزارية" },
   { id: "g10", name: "الأول الثانوي", book: "English Course for Yemen – Pupil's Book 4", ready: false, note: "" },
   { id: "g11", name: "الثاني الثانوي", book: "English Course for Yemen – Pupil's Book 5", ready: false, note: "" },
   { id: "g12", name: "الثالث الثانوي", book: "English Course for Yemen – Pupil's Book 6", ready: false, note: "مع نماذج الاختبارات الوزارية" },
@@ -299,7 +305,7 @@ const GRADES = [
 const gradeMeta = () => GRADES.find((g) => g.id === store.grade) || GRADES[0];
 const PACK_CACHE = (g) => "pack-" + g;
 const online = () => /^https?:$/.test(location.protocol);
-function setData(d) { ({ STARTER, UNITS, TALKS, SPEAK, PEOPLE, AR_NAME, CHAR } = d); }
+function setData(d) { ({ STARTER, UNITS, TALKS, SPEAK, PEOPLE, AR_NAME, CHAR } = d); EXAMS = d.EXAMS || null; }
 function paintGradeName() { const el = document.getElementById("gName"); if (el) el.textContent = " · " + gradeMeta().name; }
 async function packCached(g) {
   if (!("caches" in window)) return false;
@@ -394,6 +400,91 @@ document.addEventListener("click", async (e) => {
   try { await downloadPack(store.grade, (p) => (e.target.textContent = `جارٍ التحديث… ${Math.round(p * 100)}٪`)); await openPack(store.grade); document.getElementById("updBar").hidden = true; home(); }
   catch { e.target.disabled = false; e.target.textContent = "حاول مرة أخرى"; }
 });
+
+/* ================= نماذج الاختبارات الوزارية ================= */
+function exRefQ(r) {
+  const [, id, n] = r.split(":"); const m = EXAMS && EXAMS[+id - 1]; if (!m) return null;
+  let q;
+  if (+n <= 20) { const [st, t] = m.tf[+n - 1]; q = [st + " (True / False)", ["True", "False"], t ? 0 : 1, `من النموذج الوزاري ${id} – الجزء الأول.`]; }
+  else { const [st, o, a] = m.mcq[+n - 21]; q = [st, o, a, `من النموذج الوزاري ${id}.`]; }
+  q.ref = r; return q;
+}
+function examList() {
+  stopSpeak();
+  app.innerHTML = `<button class="btn back" data-go="h">→ الرئيسية</button>
+    <h1>نماذج الاختبارات الوزارية</h1>
+    <p class="lead">${EXAMS.length} نموذجاً لاختبار الشهادة الأساسية 2025 (قسم عربي) مع الإجابات النموذجية. كل نموذج 50 سؤالاً: صح وخطأ، وقطعة قراءة، وقواعد. الدرجة من 80.</p>
+    <div class="card starter"><p><b>اختبار عشوائي:</b> 50 سؤالاً مختلطة من كل النماذج، بنفس ترتيب الاختبار الحقيقي. ${store.best.x0 != null ? `<span class="chip">أفضل نتيجة: ${store.best.x0}%</span>` : ""}</p><button class="btn p" data-go="x0">ابدأ</button></div>
+    <div class="grid exgrid">${EXAMS.map((m) => `<button class="unit" style="--c:#23409a" data-go="x${m.id}">
+      <span class="n">Model ${m.id}</span><span class="h">النموذج ${m.id}</span>
+      <span class="s">${store.best["x" + m.id] != null ? `أفضل نتيجة: ${store.best["x" + m.id]}%` : "لم يُحل بعد"}</span>
+      <span class="pbar"><i style="width:${store.best["x" + m.id] || 0}%"></i></span></button>`).join("")}</div>`;
+  scrollTo(0, 0);
+}
+function examRun(id) {
+  stopSpeak();
+  let m;
+  if (id) m = EXAMS[id - 1];
+  else { // نموذج عشوائي مختلط
+    const pick = (a, n) => shuffle(a).slice(0, n);
+    const all = EXAMS.flatMap((x) => x.tf.map((q, i) => ({ q, ref: `x:${x.id}:${i + 1}` })));
+    const gr = EXAMS.flatMap((x) => x.mcq.map((q, i) => ({ q, ref: `x:${x.id}:${i + 21}` })).filter((o) => !o.q[3]));
+    const rd = EXAMS[Math.floor(Math.random() * EXAMS.length)];
+    const tf = pick(all, 20), g = pick(gr, 20);
+    m = { id: 0, tf: tf.map((o) => o.q), tfRef: tf.map((o) => o.ref), passage: rd.passage,
+          mcq: [...rd.mcq.filter((q) => q[3]), ...g.map((o) => o.q)], mcqRef: [...rd.mcq.map((q, i) => q[3] ? `x:${rd.id}:${i + 21}` : null).filter(Boolean), ...g.map((o) => o.ref)] };
+  }
+  const tfRef = (i) => m.tfRef ? m.tfRef[i] : `x:${m.id}:${i + 1}`;
+  const mcRef = (i) => m.mcqRef ? m.mcqRef[i] : `x:${m.id}:${i + 21}`;
+  const read = m.mcq.map((q, i) => [q, i]).filter(([q]) => q[3]), gram = m.mcq.map((q, i) => [q, i]).filter(([q]) => !q[3]);
+  const total = m.tf.length + m.mcq.length * 2;
+  const mcBox = ([q, i]) => `<div class="q exq" data-k="m${i}">
+      <div class="qt"><span class="qn">${m.tf.length + i + 1}</span> <span class="en">${esc(q[0])}</span></div>
+      <div class="opts">${q[1].map((o, j) => `<button class="opt en" data-j="${j}" data-c="${j === q[2] ? 1 : 0}">${esc(o)}</button>`).join("")}</div><div class="why"></div></div>`;
+  app.innerHTML = `<button class="btn back" data-go="x">→ النماذج</button>
+    <h1>${id ? `النموذج ${id}` : "اختبار عشوائي"}</h1>
+    <div class="exbar"><span>⏱️ <b id="exT">00:00</b></span><span>أجبت: <b id="exN">0</b> من ${m.tf.length + m.mcq.length}</span></div>
+    <h2 class="en exh">Part One: Mark (T) for true and (F) for false. <small>(1 point each)</small></h2>
+    ${m.tf.map(([st, t], i) => `<div class="q exq" data-k="t${i}">
+      <div class="qt"><span class="qn">${i + 1}</span> <span class="en">${esc(st)}</span></div>
+      <div class="opts tfo"><button class="opt" data-j="0" data-c="${t ? 1 : 0}">✓ True</button><button class="opt" data-j="1" data-c="${t ? 0 : 1}">✗ False</button></div><div class="why"></div></div>`).join("")}
+    <h2 class="en exh">Part Two: A) Read the passage, then choose the best answer. <small>(2 points each)</small></h2>
+    <div class="card en expass" dir="ltr">${esc(m.passage)}</div>
+    ${read.map(mcBox).join("")}
+    <h2 class="en exh">B) Choose the best alternative. <small>(2 points each)</small></h2>
+    ${gram.map(mcBox).join("")}
+    <div class="score"><span id="exRes">بعد أن تنتهي اضغط «صحّح»</span><button class="btn" id="exGo">صحّح</button></div>`;
+  const t0 = Date.now(); let done = false;
+  const tick = setInterval(() => { const el = document.getElementById("exT"); if (!el || done) return clearInterval(tick); const s = Math.floor((Date.now() - t0) / 1000); el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+  const ans = {};
+  app.querySelectorAll(".exq").forEach((box) => box.addEventListener("click", (e) => {
+    const b = e.target.closest(".opt"); if (!b || done) return;
+    box.querySelectorAll(".opt").forEach((o) => o.classList.remove("sel")); b.classList.add("sel");
+    ans[box.dataset.k] = +b.dataset.j; document.getElementById("exN").textContent = Object.keys(ans).length;
+  }));
+  let warned = false;
+  document.getElementById("exGo").onclick = () => {
+    if (done) return examRun(id);
+    const left = m.tf.length + m.mcq.length - Object.keys(ans).length;
+    if (left && !warned) { warned = true; document.getElementById("exRes").textContent = `لم تجب عن ${left} سؤالاً. اضغط «صحّح» مرة أخرى للتصحيح الآن.`; return; }
+    done = true; let pts = 0, firstWrong = null;
+    app.querySelectorAll(".exq").forEach((box) => {
+      const k = box.dataset.k, i = +k.slice(1), isTf = k[0] === "t";
+      const right = isTf ? (m.tf[i][1] ? 0 : 1) : m.mcq[i][2], got = ans[k], ok = got === right;
+      if (ok) pts += isTf ? 1 : 2;
+      box.querySelectorAll(".opt").forEach((o) => { o.classList.remove("sel"); const j = +o.dataset.j; if (j === right) o.classList.add("right"); else if (j === got) o.classList.add("wrong"); });
+      if (!ok) { box.querySelector(".why").innerHTML = `<b>${got == null ? "لم تجب." : "خطأ."}</b> الإجابة الصحيحة: <span class="en">${esc(isTf ? (right === 0 ? "True" : "False") : m.mcq[i][1][right])}</span>`; firstWrong = firstWrong || box; }
+      // أسئلة الصح والخطأ والقواعد تدخل في «مراجعة أخطائي»
+      if (isTf || !m.mcq[i][3]) { const r = isTf ? tfRef(i) : mcRef(i); store.wrongQ = store.wrongQ.filter((x) => x !== r); if (!ok) store.wrongQ.push(r); }
+    });
+    const pct = Math.round(100 * pts / total), s = Math.floor((Date.now() - t0) / 1000);
+    store.best["x" + (id || 0)] = Math.max(store.best["x" + (id || 0)] || 0, pct); addXP(pts);
+    document.getElementById("exRes").innerHTML = `الدرجة: <b>${pts} من ${total}</b> (${pct}%) · الوقت ${Math.floor(s / 60)} دقيقة ${pct >= 85 ? "· ممتاز 👏" : pct >= 60 ? "· جيد، راجع الأخطاء" : "· راجع الدروس وحاول مرة أخرى"}`;
+    document.getElementById("exGo").textContent = "أعد النموذج";
+    if (firstWrong) firstWrong.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  scrollTo(0, 0);
+}
 /* ================= الصوت ================= */
 // أسماء الحروف عشان الجهاز ما يقول "capital A"
 const LETTER = { A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"jee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"are",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zed" };
@@ -604,9 +695,10 @@ function home() {
     ${/^https?:$/.test(location.protocol) ? `<div id="offState" class="offst"></div>` : ""}
     ${installHTML()}
     <div class="card starter">
-      <p><b>مبتدئ في الإنجليزية؟</b> ابدأ بالمدخل السريع: ترتيب الجملة، الضمائر، a/an، والجمع.</p>
-      <button class="btn p" data-go="s">ابدأ المدخل</button>
+      <p>${STARTER.intro ? STARTER.intro : "<b>مبتدئ في الإنجليزية؟</b> ابدأ بالمدخل السريع: ترتيب الجملة، الضمائر، a/an، والجمع."}</p>
+      <button class="btn p" data-go="s">ابدأ ${STARTER.intro ? "المراجعة" : "المدخل"}</button>
     </div>
+    ${EXAMS ? `<div class="card starter exhome"><p><b>📝 نماذج الاختبارات الوزارية</b><br>${EXAMS.length} نموذجاً لعام 2025 مع التصحيح الفوري والدرجة.</p><button class="btn p" data-go="x">افتح النماذج</button></div>` : ""}
     <div class="gradebar"><span>📚 ${gradeMeta().name}</span><button class="btn sm" data-go="pick">تغيير الصف</button></div>
     <div class="stats"><span class="stat">🔥 <b>${store.streak || 0}</b> أيام متتالية</span><span class="stat">⭐ <b>${store.xp || 0}</b> نقطة</span><button class="btn" data-go="g">📋 جداول القواعد</button><button class="btn" data-go="r">🔁 مراجعة أخطائي <span class="chip">${mistakeCount()}</span></button><button class="btn" data-go="b">🗂️ بنك الأسئلة</button><button class="btn" data-go="a">ℹ️ عن البرنامج والتواصل</button></div>
     <h2>الوحدات</h2>
@@ -1011,7 +1103,7 @@ function noteMistake(it, ok) {
   }
   save();
 }
-function refToQ(r) { const [k, i] = r.split(":"); const u = k === "s" ? STARTER : UNITS[+k - 1]; return u && u.quiz[+i]; }
+function refToQ(r) { if (r[0] === "x") return exRefQ(r); const [k, i] = r.split(":"); const u = k === "s" ? STARTER : UNITS[+k - 1]; return u && u.quiz[+i]; }
 function reviewView() {
   stopSpeak(); tagQuizRefs();
   const qs = store.wrongQ.map(refToQ).filter(Boolean);
@@ -1262,7 +1354,7 @@ function finalView() {
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-go]"); if (!g) return;
   const v = g.dataset.go;
-  if (v === "h") home(); else if (v === "pick") gradePicker(); else if (v === "g") tablesView(); else if (v === "r") reviewView(); else if (v === "b") bankView(); else if (v === "a") aboutView(); else if (v === "s") unitView(STARTER); else if (v === "f") finalView(); else unitView(UNITS[+v - 1]);
+  if (v === "h") home(); else if (v === "pick") gradePicker(); else if (v === "x") examList(); else if (/^x\d+$/.test(v)) examRun(+v.slice(1)); else if (v === "g") tablesView(); else if (v === "r") reviewView(); else if (v === "b") bankView(); else if (v === "a") aboutView(); else if (v === "s") unitView(STARTER); else if (v === "f") finalView(); else unitView(UNITS[+v - 1]);
 });
 boot();
 }
