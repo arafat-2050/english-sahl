@@ -300,7 +300,7 @@ const GRADES = [
   { id: "g9",  name: "الصف التاسع",   book: "English Course for Yemen – Pupil's Book 3", ready: true, note: "مع نماذج الاختبارات الوزارية" },
   { id: "g10", name: "الأول الثانوي", book: "English Course for Yemen – Pupil's Book 4", ready: false, note: "" },
   { id: "g11", name: "الثاني الثانوي", book: "English Course for Yemen – Pupil's Book 5", ready: false, note: "" },
-  { id: "g12", name: "الثالث الثانوي", book: "English Course for Yemen – Pupil's Book 6", ready: false, note: "مع نماذج الاختبارات الوزارية" },
+  { id: "g12", name: "الثالث الثانوي", book: "English Course for Yemen – Pupil's Book 6", ready: true, note: "مع نماذج الاختبارات الوزارية" },
 ];
 const gradeMeta = () => GRADES.find((g) => g.id === store.grade) || GRADES[0];
 const PACK_CACHE = (g) => "pack-" + g;
@@ -413,7 +413,7 @@ function examList() {
   stopSpeak();
   app.innerHTML = `<button class="btn back" data-go="h">→ الرئيسية</button>
     <h1>نماذج الاختبارات الوزارية</h1>
-    <p class="lead">${EXAMS.length} نموذجاً لاختبار الشهادة الأساسية 2025 (قسم عربي) مع الإجابات النموذجية. كل نموذج 50 سؤالاً: صح وخطأ، وقطعة قراءة، وقواعد. الدرجة من 80.</p>
+    <p class="lead">${EXAMS.length} نموذجاً لاختبار ${store.grade === "g12" ? "الشهادة الثانوية العامة 2025 (القسم العلمي)" : "الشهادة الأساسية 2025 (قسم عربي)"} مع الإجابات النموذجية. كل نموذج 50 سؤالاً: صح وخطأ، وقطعة قراءة، وقواعد. الدرجة من 80.</p>
     <div class="card starter"><p><b>اختبار عشوائي:</b> 50 سؤالاً مختلطة من كل النماذج، بنفس ترتيب الاختبار الحقيقي. ${store.best.x0 != null ? `<span class="chip">أفضل نتيجة: ${store.best.x0}%</span>` : ""}</p><button class="btn p" data-go="x0">ابدأ</button></div>
     <div class="grid exgrid">${EXAMS.map((m) => `<button class="unit" style="--c:#23409a" data-go="x${m.id}">
       <span class="n">Model ${m.id}</span><span class="h">النموذج ${m.id}</span>
@@ -1339,7 +1339,7 @@ function unitView(u, tab = "l") {
 }
 function navBtns(u) {
   if (u === STARTER) return `<span></span><button class="btn" data-go="1">الوحدة 1 ←</button>`;
-  return `${u.n > 1 ? `<button class="btn" data-go="${u.n - 1}">→ الوحدة ${u.n - 1}</button>` : "<span></span>"}${u.n < 8 ? `<button class="btn" data-go="${u.n + 1}">الوحدة ${u.n + 1} ←</button>` : "<span></span>"}`;
+  return `${u.n > 1 ? `<button class="btn" data-go="${u.n - 1}">→ الوحدة ${u.n - 1}</button>` : "<span></span>"}${u.n < UNITS.length ? `<button class="btn" data-go="${u.n + 1}">الوحدة ${u.n + 1} ←</button>` : "<span></span>"}`;
 }
 function finalView() {
   stopSpeak();
