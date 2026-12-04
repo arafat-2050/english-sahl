@@ -721,6 +721,7 @@ store.bg = store.bg || "sand";
 const BGS = [["sand","رملي","linear-gradient(135deg,#f6f1e7,#fbe9cf)"],["mint","نعناعي","linear-gradient(135deg,#eef5f1,#d6ece3)"],["sky","سماوي","linear-gradient(135deg,#eef5fc,#d4e6f7)"],["rose","وردي هادئ","linear-gradient(135deg,#faf0f1,#f1dbe0)"],["plain","أبيض بسيط","#ffffff"],["night","ليلي","linear-gradient(135deg,#0f1626,#28407a)"]];
 function applyBg() {
   document.body.dataset.bg = store.bg;
+  document.documentElement.style.colorScheme = store.bg === "night" ? "dark" : "light";
   let img = null;
   if (store.bg === "photo") { try { img = localStorage.getItem("eng7bgimg"); } catch {} }
   document.body.style.backgroundImage = img ? `linear-gradient(rgba(250,248,244,.72),rgba(250,248,244,.72)),url(${img})` : "";
