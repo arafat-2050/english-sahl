@@ -211,8 +211,23 @@ body[data-bg="photo"]{background-attachment:fixed}
 bdi.en{unicode-bidi:isolate;direction:ltr}
 .gradebar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:8px 12px;margin:0 0 12px;font-weight:700}
 .gradecard[disabled]{opacity:.6;cursor:default}
+.gradegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+.gradecard .h{font-size:19px}
 .updbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff4dc;color:#7a5300;padding:8px max(4vw,14px);font-size:14px}
 .updbar[hidden]{display:none}
+body[data-bg="maroon"],body[data-bg="forest"],body[data-bg="coffee"],body[data-bg="navy"]{--ink:#f3ecec;--muted:#cdbdbd;--line:rgba(255,255,255,.14);--soft:rgba(255,255,255,.08);color-scheme:dark;
+  --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M44 8l9 27 27 9-27 9-9 27-9-27-27-9 27-9z'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3C/g%3E%3C/svg%3E")}
+body[data-bg="maroon"]{--bg:#3b0d17;--card:#521a26;--brand:#f2b8c2;--glow:radial-gradient(1000px 700px at 90% 0%,rgba(160,40,70,.45),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(120,30,50,.35),transparent 60%)}
+body[data-bg="maroon"] header{background:linear-gradient(135deg,#5c1222,#7a1c30)}
+body[data-bg="forest"]{--bg:#0f2a20;--card:#173a2d;--brand:#9be0bf;--glow:radial-gradient(1000px 700px at 90% 0%,rgba(40,120,90,.4),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(30,90,70,.3),transparent 60%)}
+body[data-bg="forest"] header{background:linear-gradient(135deg,#14402f,#1d5a42)}
+body[data-bg="coffee"]{--bg:#2a1d15;--card:#3b2a1f;--brand:#e8c39a;--glow:radial-gradient(1000px 700px at 90% 0%,rgba(150,100,60,.35),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(110,70,40,.3),transparent 60%)}
+body[data-bg="coffee"] header{background:linear-gradient(135deg,#4a3123,#6a4630)}
+body[data-bg="navy"]{--bg:#0b1a33;--card:#132849;--brand:#9cc3ff;--glow:radial-gradient(1000px 700px at 90% 0%,rgba(40,90,180,.4),transparent 60%),radial-gradient(800px 600px at 0% 100%,rgba(30,70,140,.3),transparent 60%)}
+body[data-bg="navy"] header{background:linear-gradient(135deg,#10284f,#1a3a6e)}
+body[data-bg="maroon"] .btn.p,body[data-bg="maroon"] .mic,body[data-bg="maroon"] .tab[aria-selected=true],body[data-bg="forest"] .btn.p,body[data-bg="forest"] .mic,body[data-bg="forest"] .tab[aria-selected=true],body[data-bg="coffee"] .btn.p,body[data-bg="coffee"] .mic,body[data-bg="coffee"] .tab[aria-selected=true],body[data-bg="navy"] .btn.p,body[data-bg="navy"] .mic,body[data-bg="navy"] .tab[aria-selected=true]{color:#1a1010}
+body[data-bg="lavender"]{--bg:#f4f1fa;--glow:radial-gradient(1100px 700px at 100% 0%,rgba(220,210,245,.75),transparent 60%),radial-gradient(900px 600px at 0% 100%,rgba(235,225,250,.6),transparent 60%)}
+body[data-bg="peach"]{--bg:#fdf3ec;--glow:radial-gradient(1100px 700px at 100% 0%,rgba(252,222,200,.75),transparent 60%),radial-gradient(900px 600px at 0% 100%,rgba(250,235,215,.6),transparent 60%)}
 .exbar{display:flex;justify-content:space-between;background:var(--soft);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-weight:700}
 .exh{font-size:16px;text-align:left;direction:ltr}.exh small{font-weight:400;opacity:.7}
 .expass{text-align:left;line-height:1.8;font-size:16px}
@@ -254,10 +269,10 @@ function useGradeStore(g) {
 }
 store.best = store.best || {};
 store.bg = store.bg || "sand";
-const BGS = [["sand","رملي","linear-gradient(135deg,#f6f1e7,#fbe9cf)"],["mint","نعناعي","linear-gradient(135deg,#eef5f1,#d6ece3)"],["sky","سماوي","linear-gradient(135deg,#eef5fc,#d4e6f7)"],["rose","وردي هادئ","linear-gradient(135deg,#faf0f1,#f1dbe0)"],["plain","أبيض بسيط","#ffffff"],["night","ليلي","linear-gradient(135deg,#0f1626,#28407a)"]];
+const BGS = [["sand","رملي","linear-gradient(135deg,#f6f1e7,#fbe9cf)"],["mint","نعناعي","linear-gradient(135deg,#eef5f1,#d6ece3)"],["sky","سماوي","linear-gradient(135deg,#eef5fc,#d4e6f7)"],["rose","وردي هادئ","linear-gradient(135deg,#faf0f1,#f1dbe0)"],["plain","أبيض بسيط","#ffffff"],["night","ليلي","linear-gradient(135deg,#0f1626,#28407a)"],["maroon","عنابي","linear-gradient(135deg,#3b0d17,#7a1c30)"],["navy","كحلي","linear-gradient(135deg,#0b1a33,#1a3a6e)"],["forest","أخضر داكن","linear-gradient(135deg,#0f2a20,#1d5a42)"],["coffee","بني قهوة","linear-gradient(135deg,#2a1d15,#6a4630)"],["lavender","بنفسجي فاتح","linear-gradient(135deg,#f4f1fa,#e2d9f3)"],["peach","خوخي","linear-gradient(135deg,#fdf3ec,#f8dcc6)"]];
 function applyBg() {
   document.body.dataset.bg = store.bg;
-  document.documentElement.style.colorScheme = store.bg === "night" ? "dark" : "light";
+  document.documentElement.style.colorScheme = ["night","maroon","navy","forest","coffee"].includes(store.bg) ? "dark" : "light";
   let img = null;
   if (store.bg === "photo") { try { img = localStorage.getItem("eng7bgimg"); } catch {} }
   document.body.style.backgroundImage = img ? `linear-gradient(rgba(250,248,244,.72),rgba(250,248,244,.72)),url(${img})` : "";
@@ -357,13 +372,13 @@ async function checkUpdate() {
 function gradePicker(msg) {
   stopSpeak();
   app.innerHTML = `
-    <h1>اختر صفك</h1>
-    <p class="lead">يُحمَّل كل صف مرة واحدة، ثم يعمل دون إنترنت.${msg ? `<br><b style="color:var(--bad)">${msg}</b>` : ""}</p>
-    <div class="grid">${GRADES.map((g) => `
+    <h1>إنجليزي سهل</h1>
+    <p class="lead">تعلّم الإنجليزية في المنهج اليمني من الصف السابع حتى الثالث الثانوي. اختر صفك: يُحمَّل كل صف مرة واحدة، ثم يعمل دون إنترنت.${msg ? `<br><b style="color:var(--bad)">${msg}</b>` : ""}</p>
+    <div class="grid gradegrid">${GRADES.map((g) => `
       <button class="unit gradecard" style="--c:${g.ready ? "#23409a" : "#9aa2b4"}" data-grade="${g.id}" ${g.ready ? "" : "disabled"}>
         <span class="n">${g.ready ? (store.packs && store.packs[g.id] ? "✓ محمَّل" : "جاهز للتحميل") : "قريباً"}</span>
         <span class="h">${g.name}</span>
-        <span class="s">${g.note || "&nbsp;"}</span>
+        <span class="s">${g.note || "دروس · محادثات · تمارين · نطق"}</span>
         <span class="pbar"><i style="width:0%"></i></span>
       </button>`).join("")}</div>`;
   app.querySelectorAll("[data-grade]").forEach((b) => b.onclick = async () => {
@@ -371,11 +386,12 @@ function gradePicker(msg) {
     if (b.dataset.busy) return; b.dataset.busy = 1;
     const bar = b.querySelector(".pbar i"), lab = b.querySelector(".n");
     try {
+      if (g === store.grade && UNITS) { paintGradeName(); home(); checkUpdate(); return; }
       if (online() && !(await packCached(g))) {
         lab.textContent = "جارٍ التحميل… 0٪";
         await downloadPack(g, (p) => { bar.style.width = (p * 100) + "%"; lab.textContent = `جارٍ التحميل… ${Math.round(p * 100)}٪`; });
       }
-      useGradeStore(g); await openPack(g); paintGradeName(); home();
+      useGradeStore(g); await openPack(g); paintGradeName(); home(); checkUpdate();
     } catch (e) {
       delete b.dataset.busy; lab.textContent = "تعذّر التحميل";
       gradePicker("تعذّر تحميل الصف. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.");
@@ -388,12 +404,11 @@ async function boot() {
     setData(window.GRADE_DATA); useGradeStore(window.GRADE_ID || "g7"); paintGradeName(); home(); return;
   }
   if (!store.grade && store.best && Object.keys(store.best).length) store.grade = "g7"; // مستخدم قديم للصف السابع
-  if (store.grade && await packCached(store.grade)) {
-    try { useGradeStore(store.grade); await openPack(store.grade); paintGradeName(); home(); checkUpdate(); return; } catch {}
-  }
+  // الواجهة الأولى دائماً: قائمة الصفوف كاملة
   gradePicker();
-  if (store.grade && online()) { const card = app.querySelector(`[data-grade="${store.grade}"]`); if (card && !card.disabled) card.click(); }
+  if (store.grade && online() && !(await packCached(store.grade))) { const card = app.querySelector(`[data-grade="${store.grade}"]`); if (card && !card.disabled && store.packs && store.packs[store.grade]) card.click(); }
 }
+document.addEventListener("click", (e) => { if (e.target.closest("header .t") && !window.GRADE_DATA) gradePicker(); });
 document.addEventListener("click", async (e) => {
   if (e.target.id !== "updBtn") return;
   e.target.disabled = true; e.target.textContent = "جارٍ التحديث…";
