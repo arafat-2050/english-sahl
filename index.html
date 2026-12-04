@@ -63,7 +63,10 @@ h3{font-size:17px;margin:0 0 8px}
 .tbl th{background:var(--soft);font-weight:700}
 .scroll{overflow-x:auto}
 .ex{list-style:none;padding:0;margin:8px 0}
-.ex li{padding:6px 0;border-bottom:1px dashed var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ex li{padding:8px 0;border-bottom:1px dashed var(--line);display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;align-items:center}
+.ex li .say{grid-row:span 2;align-self:start}
+.ex li .en{direction:ltr;text-align:right;display:block}
+.ex li .ar{grid-column:2;display:block}
 .ex li .en{font-weight:600}
 .ex li .ar{color:var(--muted);font-size:14.5px}
 .mist{background:var(--warn);color:var(--warnink);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
@@ -204,6 +207,8 @@ body[data-bg="photo"]{background-attachment:fixed}
 }
 
 @media print{header,.tabs,.btn,.say,.score{display:none!important}body{background:#fff}.card,.q{break-inside:avoid}}
+.enl{display:block;width:fit-content;max-width:100%;margin:5px 0 5px auto;direction:ltr;unicode-bidi:isolate;background:var(--soft);border-radius:8px;padding:2px 10px;font-weight:600}
+bdi.en{unicode-bidi:isolate;direction:ltr}
 </style>
 </head>
 <body>
@@ -231,7 +236,7 @@ const STARTER = {
       <div class="scroll"><table class="tbl en"><tr><th>Subject</th><th>Verb</th><th>Rest</th></tr>
       <tr><td>I</td><td>like</td><td>dates.</td></tr><tr><td>Ali</td><td>plays</td><td>football.</td></tr><tr><td>The girls</td><td>are</td><td>in the park.</td></tr></table></div>`,
       ex: [["I like dates.","أنا أحب التمر."],["Ali plays football.","علي يلعب كرة القدم."]],
-      mist: `لا تقول <span class="en">Like I dates</span>. الفاعل أول دائماً.` },
+      mist: `لا تقل <span class="en">Like I dates</span>. الفاعل أول دائماً.` },
     { t: "الضمائر", html: `
       <div class="scroll"><table class="tbl"><tr><th class="en">I</th><td>أنا</td><th class="en">we</th><td>نحن</td></tr>
       <tr><th class="en">you</th><td>أنت / أنتِ / أنتم</td><th class="en">they</th><td>هم / هن</td></tr>
@@ -374,11 +379,11 @@ const UNITS = [
       mist:`<span class="en">hasn't</span> = <span class="en">has not</span>، و <span class="en">haven't</span> = <span class="en">have not</span>.` },
     { t:"القدرة can / can't", html:`<p><b class="en">can</b> لا تتغير مع أي فاعل، ولا نضيف إليها s، ويأتي بعدها الفعل دون إضافات.</p>`,
       ex:[["I can run fast.","أستطيع أن أركض بسرعة."],["My sister can't swim.","أختي لا تستطيع السباحة."],["Can you ride a bike? – Yes, I can. / No, I can't.","هل تستطيع ركوب الدراجة؟ – نعم أستطيع. / لا، لا أستطيع."]],
-      mist:`لا تقول <span class="en">He cans</span> ولا <span class="en">He can swims</span>. الصحيح <span class="en">He can swim</span>.`,
+      mist:`لا تقل <span class="en">He cans</span> ولا <span class="en">He can swims</span>. الصحيح <span class="en">He can swim</span>.`,
       tch:"نشاط: Can you hop? Can you touch your toes? ويجيب الطالب وينفّذ." },
     { t:"ضمائر الملكية", html:`<div class="scroll"><table class="tbl"><tr><th class="en">my</th><td>ـي</td><th class="en">our</th><td>ـنا</td></tr><tr><th class="en">your</th><td>ـك</td><th class="en">their</th><td>ـهم</td></tr><tr><th class="en">his</th><td>ـه (له)</td><th class="en">her</th><td>ـها (لها)</td></tr></table></div>`,
       ex:[["My name is Tom.","اسمي توم."],["Her name is Anne.","اسمها آن."],["His name is Bill.","اسمه بل."]],
-      mist:`<span class="en">his</span> للولد و <span class="en">her</span> للبنت. لا تقول عن فاطمة <span class="en">his name</span>.` },
+      mist:`<span class="en">his</span> للولد و <span class="en">her</span> للبنت. لا تقل عن فاطمة <span class="en">his name</span>.` },
     { t:"كلمات السؤال", html:`<div class="scroll"><table class="tbl"><tr><th class="en">What…?</th><td>ماذا / ما</td><td class="en">What's your name?</td></tr><tr><th class="en">Where…?</th><td>أين</td><td class="en">Where are you from?</td></tr><tr><th class="en">How old…?</th><td>كم عمر</td><td class="en">How old are you?</td></tr><tr><th class="en">How many…?</th><td>كم عدد</td><td class="en">How many sisters have you got?</td></tr><tr><th class="en">Who…?</th><td>من</td><td class="en">Who has got Fatma's camera?</td></tr></table></div>`, ex:[] }
   ],
   vocab:[["father","أب"],["mother","أم"],["brother","أخ"],["sister","أخت"],["family","عائلة"],["friend","صديق"],["name","اسم"],["walk","يمشي"],["hop","يقفز على رجل"],["jump","يقفز"],["swim","يسبح"],["climb","يتسلق"],["run fast","يركض بسرعة"],["ride a bike","يركب دراجة"],["camel","جمل"],["fish","سمك"],["bird","طير"],["cat","قطة"]],
@@ -995,11 +1000,27 @@ function home() {
   scrollTo(0, 0);
 }
 
+// يعزل الكلمات الإنجليزية داخل النص العربي حتى لا يختلط الترتيب
+const isoLatin = (t) => String(t).replace(/[A-Za-z][A-Za-z0-9'’ ?!.,\/…+=()-]*[A-Za-z0-9?!.…)]|[A-Za-z]/g, (m) => `<bdi class="en">${m}</bdi>`);
+// الجمل الإنجليزية الطويلة داخل الشرح العربي تنزل في سطر مستقل
+function blockify(root) {
+  root.querySelectorAll(".rule p .en, .rule li .en, .rule .mist .en, .rule .tch .en, .card > p .en, .card li .en").forEach((el) => {
+    if (el.closest(".ex, td, th, .abc, .opts, .bank, .answer-line, .bub, h3, .qt")) return;
+    const txt = el.textContent.trim();
+    const n = txt.split(/\s+/).length;
+    if (n >= 3 || (n >= 2 && /[?.!…]$/.test(txt))) {
+      el.classList.add("enl");
+      const nx = el.nextSibling;
+      if (nx && nx.nodeType === 3 && /^\s*[.,،]\s*$/.test(nx.textContent)) nx.textContent = " ";
+      else if (nx && nx.nodeType === 3) nx.textContent = nx.textContent.replace(/^\s*[.,،]\s*/, "");
+    }
+  });
+}
 function lessonHTML(l) {
-  return `<div class="card rule"><h3>${l.t}</h3>${l.html}
+  return `<div class="card rule"><h3>${isoLatin(l.t)}</h3>${l.html}
     ${l.ex && l.ex.length ? `<ul class="ex">${l.ex.map(([en, ar]) => `<li>${sayBtn(en.replace(/<[^>]+>/g, ""))}<span class="en">${en}</span>${ar ? `<span class="ar">${ar}</span>` : ""}</li>`).join("")}</ul>` : ""}
     ${l.mist ? `<div class="mist"><b>غلطة شائعة:</b> ${l.mist}</div>` : ""}
-    ${l.tch ? `<div class="tch"><b>للمعلم:</b> ${l.tch}</div>` : ""}</div>`;
+    ${l.tch ? `<div class="tch"><b>للمعلم:</b> ${isoLatin(l.tch)}</div>` : ""}</div>`;
 }
 
 /* ---------- المحادثات ---------- */
@@ -1176,7 +1197,7 @@ function bindQuiz(onRedo) {
       box.classList.add("done");
       b.classList.add(ok ? "right" : "wrong");
       if (!ok) box.querySelector(`[data-j="${c}"]`).classList.add("right");
-      box.querySelector(".why").innerHTML = (ok ? "✅ <b>صحيح.</b> " : "❌ <b>خطأ.</b> ") + why;
+      box.querySelector(".why").innerHTML = (ok ? "✅ <b>صحيح.</b> " : "❌ <b>خطأ.</b> ") + (/[<]/.test(why) ? why : isoLatin(why));
       quizState.answered++; if (ok) quizState.right++;
       const n = quizState.qs.length, t = document.getElementById("scoreTxt");
       if (quizState.answered < n) t.textContent = `صحيح ${quizState.right} من ${quizState.answered} · المتبقي ${n - quizState.answered}`;
@@ -1589,6 +1610,7 @@ function unitView(u, tab = "l") {
       <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px">${navBtns(u)}</div>
     </div>`;
   const body = document.getElementById("body");
+  if (tab === "l") setTimeout(() => blockify(body), 0);
   if (tab === "l") body.innerHTML = u.lessons.map(lessonHTML).join("") + `<button class="btn p" data-tab="t">استمع الآن إلى المحادثات ←</button>`;
   if (tab === "t") { body.innerHTML = talksHTML(key) + `<button class="btn p" data-tab="c">جرّب التحدّي ←</button>`; bindTalks(key); }
   if (tab === "v") body.innerHTML = `<p class="lead">اضغط السماعة لتسمع النطق، وكرّر الكلمة بصوت عالٍ.</p><div class="vocab">${u.vocab.map(([en, ar]) => `<div class="w">${sayBtn(en)}<div><div class="en">${en}</div><div class="ar">${ar}</div></div></div>`).join("")}</div>`;
