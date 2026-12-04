@@ -192,6 +192,7 @@ body[data-bg="photo"]{background-attachment:fixed}
 .btn.wa{display:inline-flex;align-items:center;gap:8px;background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700;text-decoration:none}
 .phone{font-size:18px;font-weight:600;margin:10px 0 0;text-align:right}
 .steps li{margin:6px 0}
+.offst{border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 12px}.offst:empty{display:none}.offst.ok{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}.offst.wait{background:var(--warn);color:var(--warnink)}
 @media(max-width:600px){.tbl{font-size:14.5px}.tbl td,.tbl th{padding:6px 7px}}
 @media print{header,.tabs,.btn,.say,.score{display:none!important}body{background:#fff}.card,.q{break-inside:avoid}}
 </style>
@@ -961,9 +962,11 @@ function compare(target, heard) {
 /* ================= الشاشات ================= */
 function home() {
   stopSpeak();
+  setTimeout(paintOffline, 50);
   app.innerHTML = `
     <h1>تعلّم إنجليزي الصف السابع بسهولة</h1>
     <p class="lead">مبني على كتاب <span class="en">English Course for Yemen – Pupil's Book 1</span>: القاعدة بالعربي، محادثات بصوتين، الكلمات بالصوت، تدريب على النطق، وتمارين تصحّح نفسها.</p>
+    ${/^https?:$/.test(location.protocol) ? `<div id="offState" class="offst"></div>` : ""}
     ${installHTML()}
     <div class="card starter">
       <p><b>جديد على الإنجليزي؟</b> ابدأ بالمدخل السريع: ترتيب الجملة، الضمائر، a/an، والجمع.</p>
@@ -1452,6 +1455,22 @@ function bankView() {
 let installEvt = null;
 if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+}
+// هل البرنامج محفوظ في الجوال وجاهز بدون نت؟
+async function offlineReady() {
+  try {
+    if (!("caches" in window)) return false;
+    const keys = await caches.keys();
+    for (const k of keys) { const c = await caches.open(k); if (await c.match("./index.html") || await c.match("./")) return true; }
+  } catch {}
+  return false;
+}
+let offTimer = null;
+async function paintOffline() {
+  const el = document.getElementById("offState"); if (!el) return;
+  if (await offlineReady()) { el.className = "offst ok"; el.textContent = "✅ البرنامج محفوظ في جهازك ويشتغل بدون إنترنت"; clearInterval(offTimer); offTimer = null; }
+  else { el.className = "offst wait"; el.textContent = "⏳ جاري حفظ البرنامج في جهازك للاستخدام بدون إنترنت… خلّ التطبيق مفتوح دقيقة"; if (!offTimer) offTimer = setInterval(paintOffline, 2500); }
 }
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (document.getElementById("instBox")) home(); });
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
