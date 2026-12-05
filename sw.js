@@ -1,5 +1,5 @@
 // يحفظ واجهة التطبيق في الجهاز، وحزم الصفوف تُحفظ عند تحميلها من داخل التطبيق
-const CACHE = "english-sahl-shell-v14";
+const CACHE = "english-sahl-shell-v15";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

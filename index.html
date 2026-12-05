@@ -211,6 +211,10 @@ body[data-bg="photo"]{background-attachment:fixed}
 bdi.en{unicode-bidi:isolate;direction:ltr}
 .gradebar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:8px 12px;margin:0 0 12px;font-weight:700}
 .gradecard[disabled]{opacity:.6;cursor:default}
+.hbtn.acc{padding:7px 9px;display:inline-flex;align-items:center}.hbtn.acc.on{background:#2fae6a;border-color:#2fae6a}
+.accform{display:flex;flex-direction:column;gap:10px;margin:10px 0}.accform input{font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-width:0;flex:1}
+.accrow{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.accmsg{background:var(--soft);border-radius:12px;padding:10px 12px;font-weight:700}
+.acccard{display:flex;flex-direction:column;gap:4px;background:var(--soft);border-radius:14px;padding:12px 14px;margin:6px 0 10px}.acccard b{font-size:18px}
 .gradegrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
 .gradecard .h{font-size:19px}
 .updbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff4dc;color:#7a5300;padding:8px max(4vw,14px);font-size:14px}
@@ -239,6 +243,7 @@ body[data-bg="peach"]{--bg:#fdf3ec;--glow:radial-gradient(1100px 700px at 100% 0
 <body>
 <header>
   <div class="t"><b>إنجليزي سهل<span id="gName"></span></b><small>إعداد الأستاذ: فارس عليان</small></div>
+  <button class="hbtn acc" id="accBtn" title="حسابي" aria-label="حسابي"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5z"/></svg></button>
   <button class="hbtn" id="spBtn" title="سرعة النطق">السرعة: بطيء</button>
   <button class="hbtn" id="tBtn" title="يظهر الأجوبة وملاحظات للمعلم">وضع المعلم</button>
 </header>
@@ -260,6 +265,7 @@ store.grades = store.grades || {};
 const save = () => {
   if (store.grade) store.grades[store.grade] = { best: store.best || {}, wrongQ: store.wrongQ || [], wrongW: store.wrongW || [] };
   try { localStorage.setItem("eng7", JSON.stringify(store)); } catch {}
+  if (window.__acctPush) window.__acctPush();
 };
 function useGradeStore(g) {
   if (!store.grades[g] && g === "g7" && store.best) store.grades.g7 = { best: store.best, wrongQ: store.wrongQ || [], wrongW: store.wrongW || [] };
@@ -504,6 +510,140 @@ function examRun(id) {
   };
   scrollTo(0, 0);
 }
+/* ================= حساب الطالب وحفظ التقدّم (Firebase) ================= */
+const FB_CFG = { apiKey: "AIzaSyB5UupWFU-354s4fGSjHGoHEqCk8TuYsec", authDomain: "english-sahl.firebaseapp.com", projectId: "english-sahl", storageBucket: "english-sahl.firebasestorage.app", messagingSenderId: "160608047698", appId: "1:160608047698:web:71750b26e2362b6feb858b" };
+const FBV = "10.12.2";
+let FB = null, fbUser = null, pushT = 0, acctMsg = "";
+const LOCAL_ONLY = ["dev", "vm", "vf", "packs", "lastSync", "acc", "grade"];
+async function fbLoad() {
+  if (FB) return FB;
+  const base = `https://www.gstatic.com/firebasejs/${FBV}/`;
+  const [A, U, D] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+  const app = A.initializeApp(FB_CFG);
+  const auth = U.getAuth(app); auth.languageCode = "ar";
+  FB = { U, D, auth, db: D.getFirestore(app) };
+  U.onAuthStateChanged(auth, async (u) => { fbUser = u; paintAcc(); if (u && u.emailVerified) await pullProgress(); if (accOpen()) renderAccount(); });
+  return FB;
+}
+const accOpen = () => !document.getElementById("modal").hidden && document.getElementById("setBox").dataset.view === "acc";
+function progressData() { const o = {}; for (const k of Object.keys(store)) if (!LOCAL_ONLY.includes(k)) o[k] = store[k]; return o; }
+function mergeGrades(a = {}, b = {}) {
+  const out = { ...a };
+  for (const g of Object.keys(b)) {
+    const x = out[g] || {}, y = b[g] || {}, best = { ...(x.best || {}) };
+    for (const [k, v] of Object.entries(y.best || {})) best[k] = Math.max(best[k] || 0, v || 0);
+    out[g] = { best, wrongQ: [...new Set([...(x.wrongQ || []), ...(y.wrongQ || [])])], wrongW: [...new Set([...(x.wrongW || []), ...(y.wrongW || [])])] };
+  }
+  return out;
+}
+async function pullProgress() {
+  try {
+    const ref = FB.D.doc(FB.db, "users", fbUser.uid), snap = await FB.D.getDoc(ref);
+    const remote = snap.exists() && snap.data().progress ? JSON.parse(snap.data().progress) : null;
+    if (remote) {
+      save();
+      const grades = mergeGrades(store.grades, remote.grades);
+      for (const [k, v] of Object.entries(remote)) if (!(k in store) && !LOCAL_ONLY.includes(k)) store[k] = v;
+      if (typeof remote.xp === "number") store.xp = Math.max(store.xp || 0, remote.xp);
+      store.grades = grades;
+      if (store.grade && grades[store.grade]) { const s = grades[store.grade]; store.best = s.best; store.wrongQ = s.wrongQ; store.wrongW = s.wrongW; }
+      try { localStorage.setItem("eng7", JSON.stringify(store)); } catch {}
+    }
+    await pushNow();
+  } catch (e) { console.warn("pull", e); }
+}
+async function pushNow() {
+  if (!FB || !fbUser || !fbUser.emailVerified) return;
+  try { await FB.D.setDoc(FB.D.doc(FB.db, "users", fbUser.uid), { progress: JSON.stringify(progressData()), updated: FB.D.serverTimestamp() }, { merge: true }); store.lastSync = Date.now(); } catch (e) { console.warn("push", e); }
+}
+window.__acctPush = () => { if (!fbUser || !fbUser.emailVerified) return; clearTimeout(pushT); pushT = setTimeout(pushNow, 4000); };
+addEventListener("visibilitychange", () => { if (document.hidden && fbUser) pushNow(); });
+function paintAcc() {
+  const b = document.getElementById("accBtn"); if (!b) return;
+  b.classList.toggle("on", !!(fbUser && fbUser.emailVerified));
+  b.title = fbUser ? (fbUser.displayName || fbUser.email) : "حسابي";
+}
+const AERR = {
+  "auth/email-already-in-use": "هذا البريد مسجّل من قبل. اختر «لدي حساب» وادخل بكلمة المرور.",
+  "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
+  "auth/weak-password": "كلمة المرور قصيرة. اكتب 6 أحرف أو أرقام على الأقل.",
+  "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة.",
+  "auth/wrong-password": "كلمة المرور غير صحيحة.",
+  "auth/user-not-found": "لا يوجد حساب بهذا البريد.",
+  "auth/too-many-requests": "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.",
+  "auth/network-request-failed": "لا يوجد اتصال بالإنترنت."
+};
+const aerr = (e) => AERR[e && e.code] || "حدث خطأ، حاول مرة أخرى.";
+function openAccount() {
+  const m = document.getElementById("modal"); m.hidden = false;
+  document.querySelector("#modal .sheet-h b").textContent = "حسابي";
+  renderAccount();
+}
+async function renderAccount(mode) {
+  const box = document.getElementById("setBox"); box.dataset.view = "acc";
+  box.dataset.mode = mode || box.dataset.mode || "reg";
+  if (!FB) {
+    box.innerHTML = `<p class="small">جارٍ الاتصال…</p>`;
+    try { await fbLoad(); } catch { box.innerHTML = `<p>إنشاء الحساب وحفظ التقدّم يحتاجان اتصالاً بالإنترنت. البرنامج يعمل بدون حساب، وتقدّمك محفوظ في هذا الجهاز.</p>`; return; }
+  }
+  const msg = acctMsg ? `<p class="accmsg">${esc(acctMsg)}</p>` : ""; acctMsg = "";
+  if (fbUser && !fbUser.emailVerified) {
+    box.innerHTML = `${msg}<p>أرسلنا رابط تفعيل إلى بريدك:<br><b dir="ltr">${esc(fbUser.email)}</b></p>
+      <p class="small">افتح بريدك واضغط الرابط (انظر أيضاً في مجلد الرسائل غير المرغوب فيها Spam)، ثم ارجع هنا واضغط «فعّلت حسابي».</p>
+      <div class="accrow"><button class="btn p" id="aChk">فعّلت حسابي</button><button class="btn" id="aRes">أرسل الرابط مرة أخرى</button></div>
+      <button class="linkbtn" id="aOut">تسجيل الخروج</button>`;
+    box.querySelector("#aChk").onclick = async () => { await fbUser.reload(); fbUser = FB.auth.currentUser; if (fbUser.emailVerified) { await fbUser.getIdToken(true); acctMsg = "تم تفعيل حسابك ✓ تقدّمك يُحفظ الآن."; await pullProgress(); paintAcc(); } else acctMsg = "لم يتم التفعيل بعد. اضغط الرابط في بريدك أولاً."; renderAccount(); };
+    box.querySelector("#aRes").onclick = async () => { try { await FB.U.sendEmailVerification(fbUser); acctMsg = "أرسلنا الرابط مرة أخرى."; } catch (e) { acctMsg = aerr(e); } renderAccount(); };
+    box.querySelector("#aOut").onclick = async () => { await FB.U.signOut(FB.auth); renderAccount("login"); };
+    return;
+  }
+  if (fbUser) {
+    let prof = {}; try { const s = await FB.D.getDoc(FB.D.doc(FB.db, "users", fbUser.uid)); prof = s.exists() ? s.data() : {}; } catch {}
+    const last = store.lastSync ? new Date(store.lastSync).toLocaleString("ar") : "—";
+    box.innerHTML = `${msg}<div class="acccard"><b>${esc(((prof.first || "") + " " + (prof.last || "")).trim() || fbUser.displayName || "")}</b>
+      <span dir="ltr">${esc(fbUser.email)}</span>${prof.phone ? `<span dir="ltr">${esc(prof.phone)}</span>` : ""}</div>
+      <p class="small">✓ تقدّمك في كل الصفوف يُحفظ في حسابك تلقائياً. إذا غيّرت هاتفك، ادخل بنفس البريد وكلمة المرور فيرجع كل شيء.<br>آخر حفظ: ${last}</p>
+      <div class="accrow"><button class="btn p" id="aSync">احفظ الآن</button><button class="btn" id="aOut">تسجيل الخروج</button></div>`;
+    box.querySelector("#aSync").onclick = async () => { await pushNow(); acctMsg = store.lastSync ? "تم الحفظ ✓" : "تعذّر الحفظ، تأكد من الاتصال."; renderAccount(); };
+    box.querySelector("#aOut").onclick = async () => { await pushNow(); await FB.U.signOut(FB.auth); renderAccount("login"); };
+    return;
+  }
+  const reg = box.dataset.mode === "reg";
+  box.innerHTML = `${msg}<div class="seg"><button class="tab" data-am="reg" aria-selected="${reg}">حساب جديد</button><button class="tab" data-am="login" aria-selected="${!reg}">لدي حساب</button></div>
+    <p class="small">${reg ? "أنشئ حساباً حتى لا يضيع تقدّمك إذا غيّرت هاتفك أو حذفت البرنامج." : "ادخل بالبريد وكلمة المرور التي سجّلت بهما."}</p>
+    <form id="aForm" class="accform">
+      ${reg ? `<div class="accrow"><input name="first" placeholder="الاسم الأول" required autocomplete="given-name"><input name="last" placeholder="الاسم الأخير" required autocomplete="family-name"></div>
+      <input name="phone" type="tel" placeholder="رقم الهاتف مع مفتاح الدولة" required dir="ltr" autocomplete="tel">` : ""}
+      <input name="email" type="email" placeholder="البريد الإلكتروني" required dir="ltr" autocomplete="email">
+      <input name="pass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" required minlength="6" dir="ltr" autocomplete="${reg ? "new-password" : "current-password"}">
+      <button class="btn p" type="submit">${reg ? "إنشاء الحساب" : "دخول"}</button>
+    </form>
+    ${reg ? "" : `<button class="linkbtn" id="aForgot">نسيت كلمة المرور؟</button>`}
+    <p class="small">بياناتك (الاسم والهاتف والبريد) لا تظهر لأي طالب آخر.</p>`;
+  box.querySelectorAll("[data-am]").forEach((b) => b.onclick = () => renderAccount(b.dataset.am));
+  const f = box.querySelector("#aForm");
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const v = Object.fromEntries(new FormData(f)); const btn = f.querySelector("button"); btn.disabled = true; btn.textContent = "لحظة…";
+    try {
+      if (reg) {
+        const phone = v.phone.replace(/[\s-]/g, "");
+        if (!/^\+?\d{7,15}$/.test(phone)) throw { code: "x-phone" };
+        const cr = await FB.U.createUserWithEmailAndPassword(FB.auth, v.email.trim(), v.pass);
+        await FB.U.updateProfile(cr.user, { displayName: (v.first.trim() + " " + v.last.trim()) });
+        await FB.D.setDoc(FB.D.doc(FB.db, "users", cr.user.uid), { first: v.first.trim(), last: v.last.trim(), phone, email: v.email.trim(), created: FB.D.serverTimestamp() }, { merge: true });
+        await FB.U.sendEmailVerification(cr.user);
+      } else {
+        await FB.U.signInWithEmailAndPassword(FB.auth, v.email.trim(), v.pass);
+      }
+      fbUser = FB.auth.currentUser; renderAccount();
+    } catch (e) { acctMsg = e.code === "x-phone" ? "اكتب رقم الهاتف بالأرقام فقط، مع مفتاح الدولة مثل 967+" : aerr(e); renderAccount(); }
+  };
+  const fg = box.querySelector("#aForgot");
+  if (fg) fg.onclick = async () => { const em = (f.querySelector("[name=email]").value || "").trim(); if (!em) { acctMsg = "اكتب بريدك أولاً ثم اضغط «نسيت كلمة المرور؟»."; return renderAccount(); } try { await FB.U.sendPasswordResetEmail(FB.auth, em); acctMsg = "أرسلنا رابط تغيير كلمة المرور إلى بريدك."; } catch (e) { acctMsg = aerr(e); } renderAccount(); };
+}
+document.addEventListener("click", (e) => { if (e.target.closest("#accBtn")) openAccount(); });
+if (online()) setTimeout(() => { fbLoad().catch(() => {}); }, 1500);
 /* ================= الصوت ================= */
 // أسماء الحروف عشان الجهاز ما يقول "capital A"
 const LETTER = { A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"jee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"are",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:"zed" };
@@ -626,7 +766,7 @@ const sayBtn = (t, g = "m", k = "") => `<button class="say" data-say="${esc(t)}"
 /* ================= الإعدادات ================= */
 const spBtn = document.getElementById("spBtn");
 spBtn.textContent = "الإعدادات";
-spBtn.onclick = () => { const m = document.getElementById("modal"); m.hidden = false; renderSettings(); };
+spBtn.onclick = () => { const m = document.getElementById("modal"); m.hidden = false; document.querySelector("#modal .sheet-h b").textContent = "الإعدادات"; document.getElementById("setBox").dataset.view = "set"; renderSettings(); };
 function renderSettings() {
   const box = document.getElementById("setBox");
   const opts = (sel) => `<option value="">تلقائي (الأوضح)</option>` + voices.map((v) => `<option value="${esc(v.name)}" ${v.name === sel ? "selected" : ""}>${esc(v.name)} · ${esc(v.lang)}</option>`).join("");
