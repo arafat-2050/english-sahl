@@ -1,7 +1,7 @@
 {
-  "name": "إنجليزي سهل – الصف السابع",
+  "name": "إنجليزي سهل",
   "short_name": "إنجليزي سهل",
-  "description": "تعلّم إنجليزي الصف السابع: دروس، محادثات بالصوت، تحدّيات ونطق. إعداد الأستاذ فارس عليان.",
+  "description": "تعلّم الإنجليزية في المنهج اليمني من الصف السابع حتى الثالث الثانوي: دروس، محادثات بالصوت، تمارين ونطق. إعداد الأستاذ فارس عليان.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -11,8 +11,21 @@
   "background_color": "#f6f1e7",
   "theme_color": "#1f3a8a",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
